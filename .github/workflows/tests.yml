@@ -11,6 +11,9 @@ on:
       - 'docs/**'
       - '*.md'
 
+permissions:
+  contents: read
+
 jobs:
   minimal-consumer:
     runs-on: ubuntu-latest
@@ -29,6 +32,7 @@ jobs:
     name: Production consumer PHP ${{ matrix.php }} with/without ICU
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
         with:
           php-version: ${{ matrix.php }}
@@ -71,6 +75,7 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
 
       - name: Setup PHP
         uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
@@ -84,11 +89,11 @@ jobs:
 
       - name: Install dependencies
         run: |
-          # Laravel 11 is past its bug-fix window and its latest releases carry
-          # open security advisories; Composer >=2.9 refuses to resolve them by
-          # default. Testing against L11 is the whole point of this matrix leg,
-          # so disable advisory blocking for dependency resolution in CI.
-          composer config audit.block-insecure false
+          # Only the legacy Laravel 11 compatibility job needs to resolve
+          # versions blocked by Composer. Keep the default policy elsewhere.
+          if [ "${{ matrix.laravel }}" = "11.*" ]; then
+            composer config audit.block-insecure false
+          fi
           composer require "illuminate/support:${{ matrix.laravel }}" "illuminate/database:${{ matrix.laravel }}" "illuminate/console:${{ matrix.laravel }}" "illuminate/http:${{ matrix.laravel }}" "illuminate/routing:${{ matrix.laravel }}" "illuminate/cache:${{ matrix.laravel }}" --no-interaction --no-update
           composer require "orchestra/testbench:${{ matrix.testbench }}" --dev --no-interaction --no-update
           composer update --prefer-dist --no-interaction --with-all-dependencies
